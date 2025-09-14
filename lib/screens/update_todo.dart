@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:todo_app/cubit/todo_cubit.dart';
+import 'package:todo_app/models/todo_model.dart';
 
 class UpdateTask extends StatefulWidget {
   const UpdateTask({super.key});
@@ -13,12 +14,80 @@ class _UpdateTaskState extends State<UpdateTask> {
   int priority = 0;
   String taskName = "";
   String description = "";
+  late bool isEdit;
+  Todo? todo;
+
+  @override
+  void initState() {
+    super.initState();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final args = ModalRoute.of(context)?.settings.arguments;
+    if (args is Map) {
+      todo = args['todo'] as Todo?;
+      isEdit = args['isEdit'] as bool? ?? false;
+      if (isEdit && todo != null) {
+        taskName = todo!.name;
+        description = todo!.description;
+        priority = todo!.priority;
+      }
+    } else {
+      isEdit = false;
+      todo = null;
+    }
+  }
+
+  void editTask(String id) {
+    if (taskName.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text("Task name cannot be empty"),
+          backgroundColor: Colors.red,
+          duration: Duration(seconds: 2),
+        ),
+      );
+      return;
+    }
+    if (taskName.trim().length < 3) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text("Task name must be at least 3 characters long"),
+          backgroundColor: Colors.red,
+          duration: Duration(seconds: 2),
+        ),
+      );
+      return;
+    }
+    final todoCubit = BlocProvider.of<TodoCubit>(context);
+    todoCubit.editTodo(taskName, description, priority, id);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text("Task updated successfully"),
+        backgroundColor: Colors.green,
+        duration: Duration(seconds: 1),
+      ),
+    );
+    Navigator.pushReplacementNamed(context, "/home");
+  }
 
   void addNewTask() {
     if (taskName.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text("Task name cannot be empty"),
+          backgroundColor: Colors.red,
+          duration: Duration(seconds: 2),
+        ),
+      );
+      return;
+    }
+    if (taskName.trim().length < 3) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text("Task name must be at least 3 characters long"),
           backgroundColor: Colors.red,
           duration: Duration(seconds: 2),
         ),
@@ -43,8 +112,8 @@ class _UpdateTaskState extends State<UpdateTask> {
       backgroundColor: Theme.of(context).shadowColor,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
-        title: const Text(
-          "Add Task",
+        title: Text(
+          isEdit ? "Edit Task" : "Add Task",
           style: TextStyle(
             fontWeight: FontWeight.bold,
             fontSize: 24,
@@ -64,118 +133,128 @@ class _UpdateTaskState extends State<UpdateTask> {
           ),
         ],
       ),
-      body: Column(
-        mainAxisAlignment: MainAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(12.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(height: 16),
-                FormItem(
-                  title: "Task Name",
-                  hintText: "What needs to be done?",
-                  onChanged: (value) {
-                    setState(() {
-                      taskName = value;
-                    });
-                  },
-                ),
-                SizedBox(height: 32),
-                FormItem(
-                  title: "Description",
-                  hintText: "add extra description of task (optional)",
-                  onChanged: (value) {
-                    setState(() {
-                      description = value;
-                    });
-                  },
-                ),
-                SizedBox(height: 32),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(left: 6),
-                      child: Text(
-                        "Priority",
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 14,
-                          color: Color(0xff2f2f2f),
+      body: SingleChildScrollView(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(12.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(height: 16),
+                  FormItem(
+                    title: "Task Name",
+                    hintText: "What needs to be done?",
+                    initialValue: taskName.isNotEmpty ? taskName : null,
+                    onChanged: (value) {
+                      setState(() {
+                        taskName = value;
+                      });
+                    },
+                  ),
+                  SizedBox(height: 32),
+                  FormItem(
+                    title: "Description",
+                    hintText: "add extra description of task (optional)",
+                    initialValue: description.isNotEmpty ? description : null,
+                    onChanged: (value) {
+                      setState(() {
+                        description = value;
+                      });
+                    },
+                  ),
+                  SizedBox(height: 32),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(left: 6),
+                        child: Text(
+                          "Priority",
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 14,
+                            color: Color(0xff2f2f2f),
+                          ),
                         ),
                       ),
-                    ),
-                    SizedBox(height: 8),
-                    //add high low and medium priority
-                    Row(
-                      children: [
-                        ChoiceChip(
-                          label: Text("Nice To Do"),
-                          selected: priority == 0 ? true : false,
-                          selectedColor: Colors.blue.withAlpha(120),
-                          onSelected: (bool selected) {
-                            setState(() {
-                              priority = 0;
-                            });
-                          },
-                        ),
-                        SizedBox(width: 12),
-                        ChoiceChip(
-                          label: Text("Should Do"),
-                          selected: priority == 1 ? true : false,
-                          selectedColor: Colors.purple.withAlpha(180),
-                          onSelected: (bool selected) {
-                            setState(() {
-                              priority = 1;
-                            });
-                          },
-                        ),
-                        SizedBox(width: 12),
+                      SizedBox(height: 8),
+                      //add high low and medium priority
+                      Row(
+                        children: [
+                          ChoiceChip(
+                            label: Text("Nice To Do"),
+                            selected: priority == 0,
+                            selectedColor: Colors.blue.withAlpha(120),
+                            onSelected: (bool selected) {
+                              setState(() {
+                                priority = 0;
+                              });
+                            },
+                          ),
+                          SizedBox(width: 12),
+                          ChoiceChip(
+                            label: Text("Should Do"),
+                            selected: priority == 1,
+                            selectedColor: Colors.purple.withAlpha(180),
+                            onSelected: (bool selected) {
+                              setState(() {
+                                priority = 1;
+                              });
+                            },
+                          ),
+                          SizedBox(width: 12),
 
-                        ChoiceChip(
-                          label: Text("Must Do"),
-                          selected: priority == 2 ? true : false,
-                          selectedColor: Colors.red.withAlpha(180),
-                          onSelected: (bool selected) {
-                            setState(() {
-                              priority = 2;
-                            });
-                          },
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          SizedBox(height: 24),
-          GestureDetector(
-            onTap: addNewTask,
-            child: Container(
-              padding: EdgeInsets.all(12),
-              margin: EdgeInsets.only(left: 24, right: 24, bottom: 60),
-              width: double.infinity,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.all(Radius.circular(8)),
-                color: Theme.of(context).primaryColor,
+                          ChoiceChip(
+                            label: Text("Must Do"),
+                            selected: priority == 2,
+                            selectedColor: Colors.red.withAlpha(180),
+                            onSelected: (bool selected) {
+                              setState(() {
+                                priority = 2;
+                              });
+                            },
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ],
               ),
-              child: Center(
-                child: Text(
-                  "Done",
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                    color: Colors.white,
-                    letterSpacing: 0.8,
+            ),
+            SizedBox(height: 24),
+            GestureDetector(
+              onTap: () {
+                if (isEdit && todo != null) {
+                  editTask(todo!.id);
+                } else {
+                  addNewTask();
+                }
+              },
+              child: Container(
+                padding: EdgeInsets.all(12),
+                margin: EdgeInsets.only(left: 24, right: 24, bottom: 60),
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.all(Radius.circular(8)),
+                  color: Theme.of(context).primaryColor,
+                ),
+                child: Center(
+                  child: Text(
+                    "Done",
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                      color: Colors.white,
+                      letterSpacing: 0.8,
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -185,11 +264,13 @@ class FormItem extends StatelessWidget {
   final String title;
   final String hintText;
   final ValueChanged<String>? onChanged;
+  final String? initialValue;
   const FormItem({
     super.key,
     required this.title,
     required this.hintText,
     this.onChanged,
+    this.initialValue,
   });
 
   @override
@@ -211,6 +292,9 @@ class FormItem extends StatelessWidget {
         const SizedBox(height: 4),
         TextField(
           onChanged: onChanged,
+          controller: initialValue != null
+              ? TextEditingController(text: initialValue)
+              : null,
           decoration: InputDecoration(
             hintText: hintText,
             hintStyle: TextStyle(

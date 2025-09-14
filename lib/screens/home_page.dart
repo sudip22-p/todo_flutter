@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:todo_app/common/routes/asset_routes.dart';
 import 'package:todo_app/cubit/todo_cubit.dart';
 import 'package:todo_app/models/todo_model.dart';
@@ -194,133 +195,193 @@ class _TaskItemState extends State<TaskItem> {
   Widget build(BuildContext context) {
     return Opacity(
       opacity: isCompleted ? 0.8 : 1.0,
-      child: Container(
-        margin: EdgeInsets.only(
-          left: 12,
-          top: 4,
-          right: 16,
-          bottom: widget.bottomMargin,
-        ),
-        padding: EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.all(Radius.circular(12)),
-          boxShadow: isCompleted
-              ? []
-              : [
-                  BoxShadow(
-                    color: Colors.black38,
-                    offset: Offset(0.5, 0.5),
-                    blurRadius: 1,
-                  ),
-                ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Flexible(
-                  child: Text(
-                    widget.todo.name,
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 15,
-                      color: Color(0xff2f2f2f),
-                      letterSpacing: 0.6,
-                      overflow: TextOverflow.fade,
-                      decoration: isCompleted
-                          ? TextDecoration.lineThrough
-                          : TextDecoration.none,
+      child: Padding(
+        padding: EdgeInsets.only(bottom: widget.bottomMargin),
+        child: Slidable(
+          key: Key(widget.todo.id),
+          endActionPane: ActionPane(
+            motion: const DrawerMotion(),
+            extentRatio: 0.5,
+            children: [
+              SlidableAction(
+                onPressed: (_) async {
+                  Navigator.pushNamed(
+                    context,
+                    "/update",
+                    arguments: {'todo': widget.todo, 'isEdit': true},
+                  );
+                },
+                backgroundColor: Colors.blueGrey,
+                foregroundColor: Colors.white,
+                icon: Icons.edit,
+                label: 'Edit',
+              ),
+              SlidableAction(
+                onPressed: (_) async {
+                  final confirmed = await showDialog<bool>(
+                    context: context,
+                    builder: (context) => AlertDialog(
+                      title: Text("Delete Task"),
+                      content: Text("Delete '${widget.todo.name}'?"),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(context, false),
+                          child: Text("Cancel"),
+                        ),
+                        TextButton(
+                          onPressed: () => Navigator.pop(context, true),
+                          child: Text(
+                            "Delete",
+                            style: TextStyle(color: Colors.redAccent),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ),
-                GestureDetector(
-                  onTap: () {
-                    setState(() {
-                      isCompleted = !isCompleted;
-                      context.read<TodoCubit>().toggleCompletion(
-                        widget.todo.id,
+                  );
+
+                  if (confirmed == true) {
+                    if (context.mounted) {
+                      context.read<TodoCubit>().deleteTodo(widget.todo.id);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text("Task deleted successfully"),
+                          duration: Duration(seconds: 1),
+                        ),
                       );
-                    });
-                  },
-                  child: AnimatedContainer(
-                    duration: Duration(milliseconds: 200),
-                    width: 24,
-                    height: 24,
-                    decoration: BoxDecoration(
-                      color: isCompleted
-                          ? Theme.of(context).primaryColor
-                          : Colors.transparent,
-                      border: Border.all(
-                        color: isCompleted
-                            ? Theme.of(context).primaryColor
-                            : Colors.grey,
-                        width: 2,
-                      ),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: isCompleted
-                        ? Icon(Icons.check, color: Colors.white, size: 18)
-                        : null,
-                  ),
-                ),
-              ],
-            ),
-            if (widget.todo.description.isNotEmpty) ...[
-              Padding(
-                padding: const EdgeInsets.only(right: 20),
-                child: Text(
-                  widget.todo.description,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w400,
-                    fontSize: 14,
-                    color: Color(0xff2f2f2f).withAlpha(200),
-                    overflow: TextOverflow.fade,
-                    decoration: isCompleted
-                        ? TextDecoration.lineThrough
-                        : TextDecoration.none,
-                  ),
-                ),
+                    }
+                  }
+                },
+                backgroundColor: Colors.redAccent,
+                foregroundColor: Colors.white,
+                icon: Icons.delete,
+                label: 'Delete',
               ),
             ],
-            SizedBox(height: 4),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          ),
+          child: Container(
+            margin: EdgeInsets.only(left: 16, top: 4, right: 18),
+            padding: EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.all(Radius.circular(12)),
+              boxShadow: isCompleted
+                  ? []
+                  : [
+                      BoxShadow(
+                        color: Colors.black38,
+                        offset: Offset(0.5, 0.5),
+                        blurRadius: 1,
+                      ),
+                    ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  padding: EdgeInsets.symmetric(vertical: 2, horizontal: 8),
-                  decoration: BoxDecoration(
-                    color: color.withAlpha(25),
-                    borderRadius: BorderRadius.all(Radius.circular(4)),
-                    border: Border.all(color: color, width: 0.5),
-                  ),
-                  child: Text(
-                    priorityText,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 12,
-                      color: color,
-                      overflow: TextOverflow.fade,
-                      decoration: isCompleted
-                          ? TextDecoration.lineThrough
-                          : TextDecoration.none,
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        widget.todo.name,
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 15,
+                          color: Color(0xff2f2f2f),
+                          letterSpacing: 0.6,
+                          overflow: TextOverflow.fade,
+                          decoration: isCompleted
+                              ? TextDecoration.lineThrough
+                              : TextDecoration.none,
+                        ),
+                      ),
+                    ),
+                    GestureDetector(
+                      onTap: () {
+                        setState(() {
+                          isCompleted = !isCompleted;
+                          context.read<TodoCubit>().toggleCompletion(
+                            widget.todo.id,
+                          );
+                        });
+                      },
+                      child: AnimatedContainer(
+                        duration: Duration(milliseconds: 200),
+                        width: 24,
+                        height: 24,
+                        decoration: BoxDecoration(
+                          color: isCompleted
+                              ? Theme.of(context).primaryColor
+                              : Colors.transparent,
+                          border: Border.all(
+                            color: isCompleted
+                                ? Theme.of(context).primaryColor
+                                : Colors.grey,
+                            width: 2,
+                          ),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: isCompleted
+                            ? Icon(Icons.check, color: Colors.white, size: 18)
+                            : null,
+                      ),
+                    ),
+                  ],
+                ),
+                if (widget.todo.description.isNotEmpty) ...[
+                  Padding(
+                    padding: const EdgeInsets.only(right: 20),
+                    child: Text(
+                      widget.todo.description,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w400,
+                        fontSize: 14,
+                        color: Color(0xff2f2f2f).withAlpha(200),
+                        overflow: TextOverflow.fade,
+                        decoration: isCompleted
+                            ? TextDecoration.lineThrough
+                            : TextDecoration.none,
+                      ),
                     ),
                   ),
-                ),
-                Text(
-                  "Last updated: ${widget.todo.lastUpdated.hour.toString().padLeft(2, '0')}:${widget.todo.lastUpdated.minute.toString().padLeft(2, '0')} ~ ${widget.todo.lastUpdated.day}/${widget.todo.lastUpdated.month}/${widget.todo.lastUpdated.year}",
-                  style: TextStyle(
-                    fontWeight: FontWeight.w400,
-                    fontSize: 12,
-                    color: Color(0xff2f2f2f).withAlpha(150),
-                    overflow: TextOverflow.fade,
-                  ),
+                ],
+                SizedBox(height: 4),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Container(
+                      padding: EdgeInsets.symmetric(vertical: 2, horizontal: 8),
+                      decoration: BoxDecoration(
+                        color: color.withAlpha(25),
+                        borderRadius: BorderRadius.all(Radius.circular(4)),
+                        border: Border.all(color: color, width: 0.5),
+                      ),
+                      child: Text(
+                        priorityText,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 12,
+                          color: color,
+                          overflow: TextOverflow.fade,
+                          decoration: isCompleted
+                              ? TextDecoration.lineThrough
+                              : TextDecoration.none,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      "Last updated: ${widget.todo.lastUpdated.hour.toString().padLeft(2, '0')}:${widget.todo.lastUpdated.minute.toString().padLeft(2, '0')} ~ ${widget.todo.lastUpdated.day}/${widget.todo.lastUpdated.month}/${widget.todo.lastUpdated.year}",
+                      style: TextStyle(
+                        fontWeight: FontWeight.w400,
+                        fontSize: 12,
+                        color: Color(0xff2f2f2f).withAlpha(150),
+                        overflow: TextOverflow.fade,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
-          ],
+          ),
         ),
       ),
     );
