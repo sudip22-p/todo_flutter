@@ -42,4 +42,21 @@ class TodoCubit extends Cubit<List<Todo>> {
     final updatedTodos = state.where((todo) => todo.id != id).toList();
     emit(updatedTodos);
   }
+
+  void toggleCompletion(String id) {
+    final updatedTodos = state.map((todo) {
+      if (todo.id == id) {
+        return Todo(
+          id: todo.id,
+          name: todo.name,
+          description: todo.description,
+          priority: todo.priority,
+          isCompleted: !todo.isCompleted,
+          lastUpdated: DateTime.now(),
+        );
+      }
+      return todo;
+    }).toList();
+    emit(updatedTodos);
+  }
 }

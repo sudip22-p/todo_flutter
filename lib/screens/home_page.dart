@@ -4,9 +4,15 @@ import 'package:todo_app/common/routes/asset_routes.dart';
 import 'package:todo_app/cubit/todo_cubit.dart';
 import 'package:todo_app/models/todo_model.dart';
 
-class HomePage extends StatelessWidget {
+class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  int filter = 0; // 0: All, 1: Completed, 2: Pending
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -64,7 +70,72 @@ class HomePage extends StatelessWidget {
             itemBuilder: (context, index) {
               final todo = todos[index];
               final bottomMargin = index == todos.length - 1 ? 80.0 : 4.0;
-              return TaskItem(bottomMargin: bottomMargin, todo: todo);
+              return Column(
+                children: [
+                  if (index == 0) ...[
+                    //filters
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16.0,
+                        vertical: 8,
+                      ),
+                      child: Row(
+                        children: [
+                          SearchFilterItem(
+                            label: "All",
+                            isActive: filter == 0,
+                            onClick: () {
+                              setState(() {
+                                filter = 0;
+                              });
+                            },
+                          ),
+                          const SizedBox(width: 8),
+                          SearchFilterItem(
+                            label: "Completed",
+                            isActive: filter == 1,
+                            icon: Icons.check_circle_outline,
+                            onClick: () {
+                              setState(() {
+                                filter = 1;
+                              });
+                            },
+                          ),
+                          const SizedBox(width: 8),
+                          SearchFilterItem(
+                            label: "Pending",
+                            isActive: filter == 2,
+                            icon: Icons.pending_actions,
+                            onClick: () {
+                              setState(() {
+                                filter = 2;
+                              });
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  if (filter == 0 &&
+                      todo.lastUpdated.isAfter(
+                        DateTime.now().subtract(Duration(days: 1)),
+                      )) ...[
+                    TaskItem(bottomMargin: bottomMargin, todo: todo),
+                  ] else if (filter == 1 &&
+                      todo.isCompleted &&
+                      todo.lastUpdated.isAfter(
+                        DateTime.now().subtract(Duration(days: 1)),
+                      )) ...[
+                    TaskItem(bottomMargin: bottomMargin, todo: todo),
+                  ] else if (filter == 2 &&
+                      !todo.isCompleted &&
+                      todo.lastUpdated.isAfter(
+                        DateTime.now().subtract(Duration(days: 1)),
+                      )) ...[
+                    TaskItem(bottomMargin: bottomMargin, todo: todo),
+                  ],
+                ],
+              );
             },
           );
         },
@@ -169,6 +240,9 @@ class _TaskItemState extends State<TaskItem> {
                   onTap: () {
                     setState(() {
                       isCompleted = !isCompleted;
+                      context.read<TodoCubit>().toggleCompletion(
+                        widget.todo.id,
+                      );
                     });
                   },
                   child: AnimatedContainer(
@@ -229,11 +303,14 @@ class _TaskItemState extends State<TaskItem> {
                       fontSize: 12,
                       color: color,
                       overflow: TextOverflow.fade,
+                      decoration: isCompleted
+                          ? TextDecoration.lineThrough
+                          : TextDecoration.none,
                     ),
                   ),
                 ),
                 Text(
-                  "Last updated: ${widget.todo.lastUpdated.hour}:${widget.todo.lastUpdated.minute} ${widget.todo.lastUpdated.day}/${widget.todo.lastUpdated.month}/${widget.todo.lastUpdated.year}",
+                  "Last updated: ${widget.todo.lastUpdated.hour.toString().padLeft(2, '0')}:${widget.todo.lastUpdated.minute.toString().padLeft(2, '0')} ~ ${widget.todo.lastUpdated.day}/${widget.todo.lastUpdated.month}/${widget.todo.lastUpdated.year}",
                   style: TextStyle(
                     fontWeight: FontWeight.w400,
                     fontSize: 12,
@@ -243,6 +320,77 @@ class _TaskItemState extends State<TaskItem> {
                 ),
               ],
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class SearchFilterItem extends StatelessWidget {
+  final dynamic label;
+  final dynamic icon;
+  final bool isActive;
+  final VoidCallback? onClick;
+
+  const SearchFilterItem({
+    super.key,
+    required this.label,
+    this.icon,
+    required this.isActive,
+    required this.onClick,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onClick,
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(
+            color: isActive == true
+                ? Theme.of(context).primaryColor
+                : Color(0xFF535353),
+            width: 1,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: isActive == true
+                  ? Theme.of(context).primaryColor.withAlpha(38)
+                  : Color(0xFF535353).withAlpha(38),
+              spreadRadius: 0,
+              blurRadius: 8,
+              offset: Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            icon != null
+                ? Icon(
+                    icon,
+                    size: 16,
+                    color: isActive == true
+                        ? Theme.of(context).primaryColor
+                        : Color(0xff2f2f2f),
+                  )
+                : const SizedBox.shrink(),
+            const SizedBox(width: 8),
+            Text(
+              label,
+              style: TextStyle(
+                fontFamily: "Figtree",
+                fontWeight: FontWeight.w500,
+                color: isActive == true
+                    ? Theme.of(context).primaryColor
+                    : Color(0xFF535353),
+                fontSize: 12,
+              ),
+            ),
+            icon == null ? const SizedBox(width: 8) : const SizedBox.shrink(),
           ],
         ),
       ),
