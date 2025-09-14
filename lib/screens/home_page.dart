@@ -3,7 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:todo_app/common/routes/asset_routes.dart';
 import 'package:todo_app/cubit/todo_cubit.dart';
-import 'package:todo_app/models/todo_model.dart';
+import 'package:todo_app/models/todo.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});

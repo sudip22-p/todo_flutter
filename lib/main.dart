@@ -1,12 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:todo_app/cubit/todo_cubit.dart';
+import 'package:todo_app/models/todo.dart';
 import 'package:todo_app/screens/history.dart';
 import 'package:todo_app/screens/home_page.dart';
 import 'package:todo_app/screens/splash_screen.dart';
 import 'package:todo_app/screens/update_todo.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Hive.initFlutter();
+  Hive.registerAdapter(TodoAdapter());
+  await Hive.openBox<Todo>('todos');
   runApp(const MyApp());
 }
 
