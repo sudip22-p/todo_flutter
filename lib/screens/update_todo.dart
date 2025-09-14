@@ -17,9 +17,21 @@ class _UpdateTaskState extends State<UpdateTask> {
   late bool isEdit;
   Todo? todo;
 
+  late TextEditingController taskNameController;
+  late TextEditingController descriptionController;
+
   @override
   void initState() {
     super.initState();
+    taskNameController = TextEditingController();
+    descriptionController = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    taskNameController.dispose();
+    descriptionController.dispose();
+    super.dispose();
   }
 
   @override
@@ -33,15 +45,22 @@ class _UpdateTaskState extends State<UpdateTask> {
         taskName = todo!.name;
         description = todo!.description;
         priority = todo!.priority;
+        taskNameController.text = taskName;
+        descriptionController.text = description;
       }
     } else {
       isEdit = false;
       todo = null;
+
+      taskNameController.text = "";
+      descriptionController.text = "";
     }
   }
 
   void editTask(String id) {
-    if (taskName.trim().isEmpty) {
+    final name = taskNameController.text.trim();
+    final desc = descriptionController.text.trim();
+    if (name.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text("Task name cannot be empty"),
@@ -51,7 +70,7 @@ class _UpdateTaskState extends State<UpdateTask> {
       );
       return;
     }
-    if (taskName.trim().length < 3) {
+    if (name.length < 3) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text("Task name must be at least 3 characters long"),
@@ -62,7 +81,7 @@ class _UpdateTaskState extends State<UpdateTask> {
       return;
     }
     final todoCubit = BlocProvider.of<TodoCubit>(context);
-    todoCubit.editTodo(taskName, description, priority, id);
+    todoCubit.editTodo(name, desc, priority, id);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text("Task updated successfully"),
@@ -74,7 +93,9 @@ class _UpdateTaskState extends State<UpdateTask> {
   }
 
   void addNewTask() {
-    if (taskName.trim().isEmpty) {
+    final name = taskNameController.text.trim();
+    final desc = descriptionController.text.trim();
+    if (name.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text("Task name cannot be empty"),
@@ -84,7 +105,7 @@ class _UpdateTaskState extends State<UpdateTask> {
       );
       return;
     }
-    if (taskName.trim().length < 3) {
+    if (name.length < 3) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text("Task name must be at least 3 characters long"),
@@ -95,7 +116,7 @@ class _UpdateTaskState extends State<UpdateTask> {
       return;
     }
     final todoCubit = BlocProvider.of<TodoCubit>(context);
-    todoCubit.addTodo(taskName, description, priority);
+    todoCubit.addTodo(name, desc, priority);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text("Task added successfully"),
@@ -146,23 +167,13 @@ class _UpdateTaskState extends State<UpdateTask> {
                   FormItem(
                     title: "Task Name",
                     hintText: "What needs to be done?",
-                    initialValue: taskName.isNotEmpty ? taskName : null,
-                    onChanged: (value) {
-                      setState(() {
-                        taskName = value;
-                      });
-                    },
+                    controller: taskNameController,
                   ),
                   SizedBox(height: 32),
                   FormItem(
                     title: "Description",
                     hintText: "add extra description of task (optional)",
-                    initialValue: description.isNotEmpty ? description : null,
-                    onChanged: (value) {
-                      setState(() {
-                        description = value;
-                      });
-                    },
+                    controller: descriptionController,
                   ),
                   SizedBox(height: 32),
                   Column(
@@ -263,14 +274,12 @@ class _UpdateTaskState extends State<UpdateTask> {
 class FormItem extends StatelessWidget {
   final String title;
   final String hintText;
-  final ValueChanged<String>? onChanged;
-  final String? initialValue;
+  final TextEditingController controller;
   const FormItem({
     super.key,
     required this.title,
     required this.hintText,
-    this.onChanged,
-    this.initialValue,
+    required this.controller,
   });
 
   @override
@@ -291,10 +300,8 @@ class FormItem extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         TextField(
-          onChanged: onChanged,
-          controller: initialValue != null
-              ? TextEditingController(text: initialValue)
-              : null,
+          textDirection: TextDirection.ltr,
+          controller: controller,
           decoration: InputDecoration(
             hintText: hintText,
             hintStyle: TextStyle(

@@ -15,9 +15,6 @@ class TodoCubit extends Cubit<List<Todo>> {
       isCompleted: false,
       lastUpdated: DateTime.now(),
     );
-    print(
-      "todo inserted: ${todo.id}, ${todo.name}, ${todo.description}, ${todo.priority}, ${todo.isCompleted}, ${todo.lastUpdated}",
-    );
     emit([todo, ...state]);
   }
 
