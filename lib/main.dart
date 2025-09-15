@@ -23,7 +23,7 @@ class MyApp extends StatelessWidget {
     return BlocProvider(
       create: (context) => TodoCubit(),
       child: MaterialApp(
-        title: 'Flutter Demo',
+        title: 'Task Tracker',
         theme: ThemeData(
           primaryColor: Color(0xff1890ff),
           shadowColor: Color(0xfff5f9fa),
