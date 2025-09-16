@@ -4,6 +4,7 @@ import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:todo_app/common/routes/asset_routes.dart';
 import 'package:todo_app/cubit/todo_cubit.dart';
 import 'package:todo_app/models/todo.dart';
+import 'package:intl/intl.dart';
 
 class History extends StatefulWidget {
   const History({super.key});
@@ -14,6 +15,18 @@ class History extends StatefulWidget {
 
 class _HistoryState extends State<History> {
   int filter = 0; // 0: All, 1: Completed, 2: Pending
+  String _getHeader(DateTime date) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final yesterday = today.subtract(const Duration(days: 1));
+    final d = DateTime(date.year, date.month, date.day);
+
+    if (d == today) return "Today";
+    if (d == yesterday) return "Yesterday";
+    // Format: 14 Sep 2025
+    return DateFormat('d MMM yyyy').format(date);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -55,11 +68,24 @@ class _HistoryState extends State<History> {
               ),
             );
           }
+          final sortedTodos = [...todos]
+            ..sort((a, b) => b.lastUpdated.compareTo(a.lastUpdated));
+          // Group todos by date header
+          final Map<String, List<Todo>> grouped = {};
+          for (final todo in sortedTodos) {
+            if (filter == 1 && !todo.isCompleted) continue;
+            if (filter == 2 && todo.isCompleted) continue;
+            final header = _getHeader(todo.lastUpdated);
+            //checks if the map already has a list for this header. If not, it creates a new empty list. &  adds the current todo to the list for that header.
+            grouped.putIfAbsent(header, () => []).add(todo);
+          }
+          //we can't iterate map so converting them to list.
+          final headers = grouped.keys.toList();
           return ListView.builder(
-            itemCount: todos.length,
+            itemCount: headers.length,
             itemBuilder: (context, index) {
-              final todo = todos[index];
-              final bottomMargin = index == todos.length - 1 ? 80.0 : 4.0;
+              final header = headers[index];
+              final tasks = grouped[header]!;
               return Column(
                 children: [
                   if (index == 0) ...[
@@ -106,13 +132,36 @@ class _HistoryState extends State<History> {
                       ),
                     ),
                   ],
-                  if (filter == 0) ...[
-                    TaskItem(bottomMargin: bottomMargin, todo: todo),
-                  ] else if (filter == 1 && todo.isCompleted) ...[
-                    TaskItem(bottomMargin: bottomMargin, todo: todo),
-                  ] else if (filter == 2 && !todo.isCompleted) ...[
-                    TaskItem(bottomMargin: bottomMargin, todo: todo),
-                  ],
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 30,
+                      vertical: 8,
+                    ),
+                    child: Align(
+                      alignment: Alignment.topLeft,
+                      child: Text(
+                        header,
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                          color: Theme.of(context).primaryColor,
+                        ),
+                      ),
+                    ),
+                  ),
+                  ...List.generate(tasks.length, (i) {
+                    final todo = tasks[i];
+                    final isLast =
+                        (index == headers.length && i == tasks.length);
+                    final bottomMargin = isLast ? 80.0 : 4.0;
+                    if (filter == 0 ||
+                        (filter == 1 && todo.isCompleted) ||
+                        (filter == 2 && !todo.isCompleted)) {
+                      return TaskItem(bottomMargin: bottomMargin, todo: todo);
+                    } else {
+                      return const SizedBox.shrink();
+                    }
+                  }),
                 ],
               );
             },
@@ -263,36 +312,6 @@ class _TaskItemState extends State<TaskItem> {
                               ? TextDecoration.lineThrough
                               : TextDecoration.none,
                         ),
-                      ),
-                    ),
-                    GestureDetector(
-                      onTap: () {
-                        setState(() {
-                          isCompleted = !isCompleted;
-                          context.read<TodoCubit>().toggleCompletion(
-                            widget.todo.id,
-                          );
-                        });
-                      },
-                      child: AnimatedContainer(
-                        duration: Duration(milliseconds: 200),
-                        width: 24,
-                        height: 24,
-                        decoration: BoxDecoration(
-                          color: isCompleted
-                              ? Theme.of(context).primaryColor
-                              : Colors.transparent,
-                          border: Border.all(
-                            color: isCompleted
-                                ? Theme.of(context).primaryColor
-                                : Colors.grey,
-                            width: 2,
-                          ),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: isCompleted
-                            ? Icon(Icons.check, color: Colors.white, size: 18)
-                            : null,
                       ),
                     ),
                   ],

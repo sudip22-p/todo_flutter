@@ -117,22 +117,12 @@ class _HomePageState extends State<HomePage> {
                       ),
                     ),
                   ],
-                  if (filter == 0 &&
-                      todo.lastUpdated.isAfter(
+                  if (todo.lastUpdated.isAfter(
                         DateTime.now().subtract(Duration(days: 1)),
-                      )) ...[
-                    TaskItem(bottomMargin: bottomMargin, todo: todo),
-                  ] else if (filter == 1 &&
-                      todo.isCompleted &&
-                      todo.lastUpdated.isAfter(
-                        DateTime.now().subtract(Duration(days: 1)),
-                      )) ...[
-                    TaskItem(bottomMargin: bottomMargin, todo: todo),
-                  ] else if (filter == 2 &&
-                      !todo.isCompleted &&
-                      todo.lastUpdated.isAfter(
-                        DateTime.now().subtract(Duration(days: 1)),
-                      )) ...[
+                      ) &&
+                      (filter == 0 ||
+                          (filter == 1 && todo.isCompleted) ||
+                          (filter == 2 && !todo.isCompleted))) ...[
                     TaskItem(bottomMargin: bottomMargin, todo: todo),
                   ],
                 ],

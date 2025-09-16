@@ -13,11 +13,8 @@ class TodoCubit extends Cubit<List<Todo>> {
   }
   void _loadTodos() {
     //sort by priority
-    // final todos = todoBox.values.toList()
-    //   ..sort((a, b) => b.priority.compareTo(a.priority));
-    //sort by last updated
     final todos = todoBox.values.toList()
-      ..sort((a, b) => b.lastUpdated.compareTo(a.lastUpdated));
+      ..sort((a, b) => b.priority.compareTo(a.priority));
     emit(todos);
   }
 
@@ -31,7 +28,7 @@ class TodoCubit extends Cubit<List<Todo>> {
       lastUpdated: DateTime.now(),
     );
     todoBox.put(todo.id, todo);
-    emit([todo, ...state]);
+    _loadTodos();
   }
 
   void editTodo(String name, String description, int priority, String id) {
@@ -64,7 +61,7 @@ class TodoCubit extends Cubit<List<Todo>> {
         description: todo.description,
         priority: todo.priority,
         isCompleted: !todo.isCompleted,
-        lastUpdated: DateTime.now(),
+        lastUpdated: todo.lastUpdated,
       );
       todoBox.put(id, updatedTodo);
       _loadTodos();
